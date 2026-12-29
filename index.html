@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>กลิ่นตุๆ ออนไลน์</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap">
+<style>
+/* layout: one phone-sized column, one step per screen */
+:root{--bg:#e8f3f3;--card:#fff;--fg:#0d2e38;--mute:#4d6d76;--line:#b9d5d8;--accent:#c7431d;--on:#fff;--truth:#08736a;--tint:#d3eae9}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081c23;--card:#10303a;--fg:#e6f4f4;--mute:#94b7bd;--line:#245260;--accent:#ff8a5c;--on:#20100a;--truth:#55d6c2;--tint:#173f4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#081c23;--card:#10303a;--fg:#e6f4f4;--mute:#94b7bd;--line:#245260;--accent:#ff8a5c;--on:#20100a;--truth:#55d6c2;--tint:#173f4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 17px/1.65 "IBM Plex Sans Thai",sans-serif}
+main{max-width:30rem;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1,h2,h3,.big{font-family:Mitr,sans-serif;font-weight:600;line-height:1.4;margin:0;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:2.8rem;color:var(--accent)}h2{font-size:1.5rem}h3{font-size:1.1rem}
+p{margin:0}.mute{color:var(--mute);font-size:.92rem}
+.brand{display:flex;align-items:center;gap:12px}.brand svg{width:72px;flex:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px}
+button,input,textarea{font:inherit;color:inherit}
+button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:10px 16px;min-height:48px;cursor:pointer;font-weight:600}
+button.go{background:var(--accent);border-color:var(--accent);color:var(--on);font-family:Mitr,sans-serif;font-size:1.15rem}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--truth);outline-offset:2px}
+input,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.row{display:flex;gap:8px;align-items:center}.row>input{flex:1}
+.hold{min-height:220px;width:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:3px dashed var(--accent);display:flex;flex-direction:column;justify-content:center;gap:8px;overflow-wrap:anywhere}
+.hold.open{background:var(--tint);border-style:solid}
+.pick{display:flex;justify-content:space-between;gap:10px;text-align:left;width:100%;align-items:center}
+.pick span:first-child{min-width:0;overflow-wrap:anywhere}
+.pick.lie{border-color:var(--accent);color:var(--accent)}.pick.true{border-color:var(--truth);color:var(--truth)}
+.pick:disabled{opacity:1}
+.pot{font-family:Mitr,sans-serif;font-size:1.2rem;color:var(--truth)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+summary{cursor:pointer;font-weight:600}
+.code{font:600 3rem/1.3 Mitr,sans-serif;letter-spacing:.15em;text-align:center}
+.note{background:var(--tint);border-radius:12px;padding:8px 14px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const Q=`ฝูงอีกา ภาษาอังกฤษเรียกว่าอะไร|A murder (of crows)
+ฝูงนกฟลามิงโก ภาษาอังกฤษเรียกว่าอะไร|A flamboyance
+ปลาหมึกยักษ์มีหัวใจกี่ดวง|3 ดวง
+เลือดของปลาหมึกยักษ์สีอะไร|สีน้ำเงิน
+อึของวอมแบตมีรูปทรงแบบไหน|ทรงลูกบาศก์
+ใต้ขนของหมีขั้วโลก ผิวหนังเป็นสีอะไร|สีดำ
+สัตว์ประจำชาติของสกอตแลนด์คืออะไร|ยูนิคอร์น
+จุดบนตัว i ภาษาอังกฤษเรียกว่าอะไร|Tittle
+ปลอกแข็งที่ปลายเชือกรองเท้าเรียกว่าอะไร|Aglet
+ประเทศไหนมีธงชาติที่ไม่ใช่รูปสี่เหลี่ยม|เนปาล
+ในทางพฤกษศาสตร์ กล้วยจัดเป็นผลแบบไหน|เบอร์รี
+ดาวเคราะห์ดวงไหนที่หนึ่งวันยาวกว่าหนึ่งปีของตัวเอง|ดาวศุกร์
+นากทะเลทำอะไรกับเพื่อนตอนนอน จะได้ไม่ลอยหายจากกัน|จับมือกัน
+คอยีราฟมีกระดูกกี่ชิ้น|7 ชิ้น
+สัตว์ชนิดไหน (ที่ไม่ใช่ลิง) มีลายนิ้วมือคล้ายคนมาก|โคอาลา
+ชื่อเดิมของ Google คืออะไร|BackRub
+นครนิวยอร์กเคยมีชื่อว่าอะไร|นิวอัมสเตอร์ดัม
+ทวีปไหนไม่มีมดอาศัยอยู่ตามธรรมชาติ|แอนตาร์กติกา
+ผึ้งบอกเพื่อนว่าดอกไม้อยู่ไหนด้วยวิธีใด|เต้นรำส่ายตัว
+ผู้สร้างเกม Tetris คนแรกเป็นคนชาติอะไร|รัสเซีย (สมัยสหภาพโซเวียต)
+ตอนก่อตั้งบริษัท Nintendo ขายอะไร|ไพ่
+ประเทศไหนมีพีระมิดโบราณมากที่สุดในโลก|ซูดาน
+ทะเลทรายที่ใหญ่ที่สุดในโลกคือที่ไหน|แอนตาร์กติกา
+ภูเขาที่สูงที่สุดในระบบสุริยะที่มักถูกยกให้คือลูกไหน|โอลิมปัส มอนส์ บนดาวอังคาร
+กระดูกชิ้นที่เล็กที่สุดในร่างกายคนคืออะไร|กระดูกโกลนในหู
+ผลไม้ชนิดไหนถูกห้ามนำขึ้นรถไฟฟ้า MRT ของสิงคโปร์|ทุเรียน
+"กล่องดำ" บนเครื่องบินจริง ๆ แล้วทาสีอะไร|สีส้ม
+บนคีย์บอร์ด ปุ่มตัวอักษรอังกฤษสองปุ่มไหนมีขีดนูน|F และ J
+กระเป๋าใบจิ๋วบนกางเกงยีนส์ เดิมทีมีไว้ใส่อะไร|นาฬิกาพก
+คำว่า QR ใน QR code ย่อมาจากอะไร|Quick Response
+ปี 1947 "บั๊ก" ตัวจริงที่ถูกแปะในสมุดบันทึกคอมพิวเตอร์คือแมลงอะไร|ผีเสื้อกลางคืน (มอธ)
+ชื่อ Bluetooth ตั้งตามใคร|กษัตริย์ไวกิ้ง ฮารัลด์ บลูทูธ
+กีฬาอะไรที่มีนักบินอวกาศเคยเล่นบนดวงจันทร์|กอล์ฟ
+เครื่องหมาย # มีชื่อแปลก ๆ ในภาษาอังกฤษว่าอะไร|Octothorpe
+อาการกลัวการไม่มีมือถือใช้ เรียกว่าอะไร|โนโมโฟเบีย`.split('\n').map(l=>l.split('|'));
+const PRE='klintutu-th-';
+const app=document.getElementById('app');
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const read=k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}};
+const write=(k,v)=>{try{v===null?sessionStorage.removeItem(k):sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const rand=()=>Math.random().toString(36).slice(2,12);
+
+let me=read('kt-me')||{tok:rand(),name:'',code:'',host:false};
+let peer=null,H=null,conns={},link=null,V=null,msg='',timer=null,lastHeard=0,joinCode='',session=0;
+const saveMe=()=>write('kt-me',me);
+
+/* ---------- host: owns the game ---------- */
+const newGame=code=>({code,phase:'lobby',players:[],nextId:1,laps:1,custom:'',used:[],round:0});
+const saveH=()=>write('kt-host',H);
+const byTok=t=>H.players.find(p=>p.tok===t);
+const byId=i=>H.players.find(p=>p.id===i);
+
+function drawQuestion(){
+  const own=H.custom.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(a=>a[0]&&a[1]);
+  const fresh=a=>a.filter(q=>!H.used.includes(q[0]));
+  let pool=fresh(own);if(!pool.length)pool=fresh(Q);
+  if(!pool.length){H.used=[];pool=Q}
+  H.q=pool[Math.random()*pool.length|0];H.used.push(H.q[0]);
+}
+function newRound(){
+  const on=H.players.filter(p=>p.on);
+  if(on.length<3){msg='ต้องมีคนออนไลน์อย่างน้อย 3 คน';return}
+  if(on.every(p=>p.turns>=H.laps)){H.phase='end';return}
+  const low=Math.min(...on.map(p=>p.turns));
+  const g=on.find(p=>p.turns===low);
+  H.guesser=g.id;H.others=on.filter(p=>p!==g).map(p=>p.id);
+  H.truth=H.others[Math.random()*H.others.length|0];
+  H.answers={};H.caught=[];H.burn=false;H.gain={};H.round++;
+  drawQuestion();H.phase='answer';msg='';
+}
+function finish(burn){
+  H.burn=burn;H.gain={};
+  const pot=H.caught.length;
+  if(!burn){H.gain[H.guesser]=pot;H.gain[H.truth]=pot}
+  H.others.forEach(i=>{if(i!==H.truth&&!H.caught.includes(i))H.gain[i]=burn?2:1});
+  H.players.forEach(p=>p.score+=H.gain[p.id]||0);
+  byId(H.guesser).turns++;
+  H.phase='result';
+}
+function act(tok,a){
+  const p=byTok(tok);if(!p)return;
+  const host=tok===me.tok,isG=p.id===H.guesser,inRound=H.others&&H.others.includes(p.id);
+  if(a.a==='answer'&&H.phase==='answer'&&inRound){
+    H.answers[p.id]=String(a.text||'').slice(0,80);
+    if(H.others.every(i=>i in H.answers))H.phase='guess';
+  }
+  if(a.a==='accuse'&&H.phase==='guess'&&isG&&H.others.includes(a.id)&&!H.caught.includes(a.id)){
+    if(a.id===H.truth)finish(true);
+    else{H.caught.push(a.id);if(H.caught.length===H.others.length-1)finish(false)}
+  }
+  if(a.a==='stop'&&H.phase==='guess'&&isG&&H.caught.length)finish(false);
+  if(host){
+    if(a.a==='start'&&(H.phase==='lobby'||H.phase==='end')){
+      H.players.forEach(x=>{x.score=0;x.turns=0});H.round=0;H.laps=a.laps;H.custom=String(a.custom||'');newRound();
+    }
+    if(a.a==='force'&&H.phase==='answer')H.phase='guess';
+    if(a.a==='skip'&&(H.phase==='answer'||H.phase==='guess'))newRound();
+    if(a.a==='next'&&H.phase==='result')newRound();
+    if(a.a==='lobby')H.phase='lobby';
+  }
+  push();
+}
+/* each player gets only what that player is allowed to know */
+function viewFor(tok){
+  const p=byTok(tok),v={code:H.code,phase:H.phase,you:p.id,round:H.round,laps:H.laps,
+    players:H.players.map(x=>({id:x.id,name:x.name,score:x.score,on:x.on}))};
+  if(H.phase==='lobby'||H.phase==='end')return v;
+  Object.assign(v,{q:H.q[0],guesser:H.guesser,others:H.others,caught:H.caught,done:Object.keys(H.answers).map(Number)});
+  if(H.phase!=='answer')v.answers=H.answers;
+  if(H.phase==='result')Object.assign(v,{truth:H.truth,real:H.q[1],burn:H.burn,gain:H.gain});
+  else if(H.others.includes(p.id)){v.real=H.q[1];v.isTruth=p.id===H.truth}
+  return v;
+}
+function push(){
+  saveH();
+  for(const t in conns)if(byTok(t)&&conns[t].open)conns[t].send({t:'view',v:viewFor(t)});
+  if(byTok(me.tok)){V=viewFor(me.tok);render()}
+}
+function join(tok,name){
+  name=String(name||'').trim().slice(0,20)||'ผู้เล่น';
+  let p=byTok(tok);
+  if(!p){
+    p=H.players.find(x=>!x.on&&x.name===name);
+    if(p)p.tok=tok;
+    else{
+      if(H.players.length>=10)return false;
+      let n=name,k=2;while(H.players.some(x=>x.name===n))n=name+' '+k++;
+      const low=H.players.length?Math.min(...H.players.map(x=>x.turns)):0;
+      p={id:H.nextId++,tok,name:n,score:0,turns:low};H.players.push(p);
+    }
+  }
+  p.on=true;p.seen=Date.now();return true;
+}
+function onConn(c){
+  let tok=null;
+  c.on('data',d=>{
+    if(!d||typeof d!=='object')return;
+    if(d.t==='join'){
+      if(typeof d.tok!=='string'||d.tok===me.tok)return;
+      if(!join(d.tok,d.name)){c.send({t:'full'});return}
+      tok=d.tok;conns[tok]=c;push();return;
+    }
+    const p=tok&&conns[tok]===c&&byTok(tok);if(!p)return;
+    p.seen=Date.now();
+    const back=!p.on;p.on=true;
+    if(d.t==='ping'){c.send({t:'pong'});if(back)push()}
+    if(d.t==='act')act(tok,d.a||{});
+    if(d.t==='bye'){p.on=false;if(H.phase==='lobby')H.players=H.players.filter(x=>x!==p);delete conns[tok];push()}
+  });
+}
+function host(code,resume,tries=0){
+  const my=++session;
+  msg='กำลังเปิดห้อง…';render();
+  peer=new Peer(PRE+code);
+  peer.on('open',()=>{
+    if(my!==session)return;
+    H=resume||newGame(code);H.players.forEach(p=>{p.on=p.tok===me.tok;p.seen=Date.now()});
+    me.code=code;me.host=true;saveMe();msg='';
+    join(me.tok,me.name);push();
+    clearInterval(timer);
+    timer=setInterval(()=>{
+      let changed=false;
+      H.players.forEach(p=>{if(p.on&&p.tok!==me.tok&&Date.now()-p.seen>20000){p.on=false;changed=true}});
+      if(changed)push();
+    },5000);
+    wake();
+  });
+  peer.on('connection',onConn);
+  peer.on('disconnected',()=>{if(my===session&&!peer.destroyed)setTimeout(()=>{try{peer.reconnect()}catch(e){}},2000)});
+  peer.on('error',e=>{
+    if(my!==session)return;
+    if(e.type==='unavailable-id'){
+      peer.destroy();
+      if(!resume)return host(newCode(),null,tries+1);
+      if(tries<20)return void setTimeout(()=>{if(my===session)host(code,resume,tries+1)},3000);
+    }
+    if(!H){leave('เปิดห้องไม่สำเร็จ ('+e.type+') ลองใหม่อีกครั้ง')}
+  });
+}
+const newCode=()=>String(10000+Math.random()*90000|0);
+
+/* ---------- guest ---------- */
+function connect(code){
+  const my=++session;
+  clearInterval(timer);if(peer)peer.destroy();
+  peer=new Peer();link=null;lastHeard=Date.now();
+  const retry=why=>{if(my!==session)return;msg=why;render()};
+  peer.on('open',()=>{
+    if(my!==session)return;
+    const c=peer.connect(PRE+code,{reliable:true});link=c;
+    c.on('open',()=>c.send({t:'join',tok:me.tok,name:me.name}));
+    c.on('data',d=>{
+      if(my!==session)return;
+      lastHeard=Date.now();
+      if(d.t==='view'){V=d.v;me.code=code;me.host=false;saveMe();msg='';render()}
+      if(d.t==='full')leave('ห้องเต็มแล้ว (สูงสุด 10 คน)');
+      if(d.t==='pong'&&msg){msg='';render()}
+    });
+    c.on('close',()=>{lastHeard=0;retry('หลุดจากห้อง กำลังต่อใหม่…')});
+  });
+  peer.on('error',e=>{
+    if(my!==session)return;
+    if(!V)leave(e.type==='peer-unavailable'?'ไม่พบห้อง '+code+' เช็กเลขห้องอีกครั้ง':'เชื่อมต่อไม่สำเร็จ ('+e.type+')');
+    else{lastHeard=0;retry('ติดต่อเจ้าของห้องไม่ได้ กำลังลองใหม่…')}
+  });
+  timer=setInterval(()=>{
+    if(link&&link.open)link.send({t:'ping'});
+    if(Date.now()-lastHeard>15000){
+      if(!V)leave('เข้าห้องไม่สำเร็จ ลองเปลี่ยนไปใช้ Wi-Fi หรือเน็ตมือถือแทน');
+      else{msg='กำลังต่อใหม่…';render();connect(code)}
+    }
+  },5000);
+}
+const send=a=>{if(me.host)act(me.tok,a);else if(link&&link.open)link.send({t:'act',a})};
+function leave(why=''){
+  session++;clearInterval(timer);
+  if(!me.host&&link&&link.open)link.send({t:'bye'});
+  const p=peer;peer=null;link=null;if(p)setTimeout(()=>p.destroy(),200);
+  H=null;V=null;conns={};msg=why;me.code='';me.host=false;saveMe();write('kt-host',null);render();
+}
+async function wake(){try{await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&me.code){wake();if(!me.host&&link&&link.open)link.send({t:'ping'})}});
+
+/* ---------- screens ---------- */
+const fish=`<svg viewBox="0 0 100 64" aria-hidden="true"><path fill="var(--accent)" d="M8 32C22 6 58 6 74 28L96 12Q88 32 96 52L74 36C58 58 22 58 8 32Z"/><circle cx="28" cy="27" r="5" fill="var(--bg)"/><path d="M42 18q10 14 0 28" fill="none" stroke="var(--bg)" stroke-width="4" stroke-linecap="round"/></svg>`;
+let ui={laps:1,custom:'',answer:'',armed:null,key:'',peek:false};
+const pl=i=>V.players.find(p=>p.id===i)||{name:'?'};
+const N=i=>esc(pl(i).name)+(pl(i).on===false?' (หลุด)':'');
+const btn=(a,label,cls='',extra='')=>`<button class="${cls}" data-a="${a}" ${extra}>${label}</button>`;
+const board=()=>`<div class="card"><table>${[...V.players].sort((a,b)=>b.score-a.score).map(p=>`<tr><td>${N(p.id)}${p.id===V.you?' (คุณ)':''}</td><td>${V.gain&&V.gain[p.id]?'+'+V.gain[p.id]+' · ':''}${p.score} แต้ม</td></tr>`).join('')}</table></div>`;
+const rules=`<details class="card"><summary>วิธีเล่น</summary>
+<p>แต่ละรอบมี <b>คนจับโกหก</b> 1 คน คนอื่นเห็นคำตอบจริง โดยมี <b>คนพูดจริง</b> 1 คน ที่เหลือเป็น <b>ตัวปลอม</b> ต้องแต่งคำตอบ</p>
+<p>คนจับโกหกเลือกจับตัวปลอมทีละคน จะหยุดเก็บแต้มเมื่อไรก็ได้ ถ้าจับโดนคนพูดจริง แต้มรอบนั้นหาย</p>
+<p><b>แต้ม:</b> หยุดทัน คนจับโกหกกับคนพูดจริงได้เท่าจำนวนที่จับได้ ตัวปลอมที่รอดได้ 1 แต้ม ถ้าจับพลาด ตัวปลอมที่รอดได้ 2 แต้ม</p></details>`;
+const hostTools=()=>me.host?btn('skip','ข้ามไปรอบใหม่ (เจ้าของห้อง)'):'';
+
+function screen(){
+  if(!window.Peer)return `<h2>โหลดระบบออนไลน์ไม่ได้</h2><p>เช็กอินเทอร์เน็ตแล้วรีเฟรชหน้า</p>`;
+  if(!V)return `<div class="brand">${fish}<h1>กลิ่นตุๆ</h1></div><p>ใครพูดจริง ใครมั่ว? เล่นออนไลน์ 3–10 คน</p>
+<div class="card"><h3>ชื่อของคุณ</h3><input id="name" maxlength="20" value="${esc(me.name)}" aria-label="ชื่อของคุณ" placeholder="พิมพ์ชื่อ"></div>
+<button class="go" data-a="create">สร้างห้อง</button>
+<div class="card"><h3>เข้าห้องของเพื่อน</h3><div class="row"><input id="code" inputmode="numeric" maxlength="5" value="${esc(joinCode)}" placeholder="เลขห้อง 5 หลัก" aria-label="เลขห้อง">${btn('join','Join ห้อง')}</div></div>${rules}`;
+  const g=V.guesser===V.you,quit=btn('leave',me.host?'ปิดห้อง':'ออกจากห้อง');
+  if(V.phase==='lobby')return `<p class="mute" style="text-align:center">เลขห้อง</p><div class="code">${esc(V.code)}</div>
+${btn('copy','คัดลอกลิงก์ชวนเพื่อน')}
+<div class="card"><h3>ในห้อง ${V.players.length} คน</h3>${V.players.map(p=>`<p>${N(p.id)}${p.id===V.you?' (คุณ)':''}</p>`).join('')}</div>
+${me.host?`<div class="card"><h3>เป็นคนจับโกหกคนละกี่รอบ</h3><div class="row">${[1,2,3].map(k=>btn('laps',k+' รอบ',ui.laps===k?'go':'',`data-i="${k}"`)).join('')}</div></div>
+<details class="card"><summary>เพิ่มคำถามเอง</summary><p class="mute">บรรทัดละข้อ รูปแบบ คำถาม|คำตอบ</p><textarea id="custom" rows="4">${esc(ui.custom)}</textarea></details>
+${btn('start',V.players.filter(p=>p.on).length<3?'รออย่างน้อย 3 คน':'เริ่มเกม','go',V.players.filter(p=>p.on).length<3?'disabled':'')}<p class="mute">คุณเป็นเจ้าของห้อง เปิดหน้านี้ค้างไว้ตลอดเกม</p>`:'<p>รอเจ้าของห้องกดเริ่มเกม</p>'}${rules}${quit}`;
+  if(V.phase==='end'){const top=Math.max(...V.players.map(p=>p.score));return `<div class="brand">${fish}<h2>🏆 ${V.players.filter(p=>p.score===top).map(p=>esc(p.name)).join(' และ ')} ชนะ</h2></div>${board()}${me.host?btn('start','เล่นอีกเกม','go')+btn('lobby','กลับห้องรอ'):'<p>รอเจ้าของห้องเริ่มเกมใหม่</p>'}${quit}`}
+  const head=`<p class="mute">ห้อง ${esc(V.code)} · รอบ ${V.round}</p>`;
+  const qcard=`<div class="card"><p class="mute">คำถาม</p><h2>${esc(V.q)}</h2></div>`;
+  const inRound=V.others.includes(V.you);
+  const secret=inRound&&V.phase!=='result'?`<button data-a="peek" class="card">${ui.peek?`<b style="color:var(--${V.isTruth?'truth':'accent'})">${V.isTruth?'คุณคือคนพูดจริง':'คุณคือตัวปลอม'}</b><span class="big">คำตอบจริง: ${esc(V.real)}</span><span class="mute">แตะเพื่อซ่อน</span>`:'<b>แตะเพื่อดูบทบาทและคำตอบจริง</b>'}</button>`:'';
+  const watch=!g&&!inRound&&V.phase!=='result'?'<p class="note">คุณจะได้เล่นตั้งแต่รอบหน้า</p>':'';
+  if(V.phase==='answer'){
+    const sent=V.done.includes(V.you);
+    return `${head}<h2>🕵️ ${N(V.guesser)}${g?' (คุณ)':''} เป็นคนจับโกหก</h2>${qcard}${secret}${watch}
+${inRound?(sent?'<p class="note">ส่งแล้ว รอเพื่อน</p>':`<div class="card"><h3>คำตอบของคุณ</h3><input id="answer" maxlength="80" value="${esc(ui.answer)}" placeholder="${V.isTruth?'บอกความจริงด้วยคำของคุณ':'แต่งให้น่าเชื่อ'}" aria-label="คำตอบของคุณ">${btn('answer','ส่งคำตอบ','go')}${btn('voice','จะตอบปากเปล่า')}</div>`):g?'<p>รอเพื่อนคิดคำตอบ</p>':''}
+<p class="mute">ตอบแล้ว ${V.done.length}/${V.others.length}</p>${me.host?btn('force','ไม่รอแล้ว ไปจับโกหกเลย'):''}${hostTools()}${quit}`;
+  }
+  if(V.phase==='guess')return `${head}<h2>${g?'ใครมั่ว? เลือกเลย':N(V.guesser)+' กำลังจับโกหก'}</h2>${qcard}${secret}${watch}
+<p class="pot">จับได้แล้ว ${V.caught.length}</p>
+${V.others.map(i=>{const c=V.caught.includes(i);return `<button class="pick ${c?'lie':''}" data-a="accuse" data-i="${i}" ${c||!g?'disabled':''}><span>${N(i)}<br>${esc(V.answers[i]||'(ตอบปากเปล่า)')}</span><span>${c?'ตัวปลอม ✓':ui.armed===i?'แตะอีกครั้ง':''}</span></button>`}).join('')}
+${g?btn('stop',`หยุด เก็บ ${V.caught.length} แต้ม`,'go',V.caught.length?'':'disabled'):''}${hostTools()}${quit}`;
+  return `${head}<h2>${V.burn?'💥 จับผิดคน! '+N(V.truth)+' พูดจริง':N(V.guesser)+' เก็บได้ '+V.caught.length+' แต้ม'}</h2>
+<div class="card"><p class="mute">${esc(V.q)}</p><h2>${esc(V.real)}</h2></div>
+<div class="card">${V.others.map(i=>`<p><b style="color:var(--${i===V.truth?'truth':'accent'})">${i===V.truth?'พูดจริง':'ตัวปลอม'}</b> · ${N(i)}: ${esc(V.answers[i]||'(ตอบปากเปล่า)')}</p>`).join('')}</div>
+${board()}${me.host?btn('next','รอบต่อไป','go'):'<p>รอเจ้าของห้องเริ่มรอบต่อไป</p>'}${quit}`;
+}
+function render(){
+  if(V){const key=V.phase+V.round;if(key!==ui.key){ui.key=key;ui.answer='';ui.armed=null;ui.peek=false;scrollTo(0,0)}}
+  const a=document.activeElement,id=a&&a.id,pos=id&&a.selectionStart;
+  const open=[...app.querySelectorAll('details')].map(d=>d.open);
+  app.innerHTML=(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+screen();
+  app.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+  if(id){const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
+}
+app.addEventListener('input',e=>{
+  const {id,value}=e.target;
+  if(id==='name'){me.name=value;saveMe()}
+  if(id==='code')joinCode=value.replace(/\D/g,'');
+  if(id==='custom')ui.custom=value;
+  if(id==='answer')ui.answer=value;
+});
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,i=+b.dataset.i;
+  if(a==='create'||a==='join'){
+    me.name=me.name.trim();
+    if(!me.name){msg='ใส่ชื่อก่อน';return render()}
+    if(a==='join'&&joinCode.length!==5){msg='ใส่เลขห้อง 5 หลัก';return render()}
+    saveMe();
+    if(a==='create'){me.host=true;host(newCode())}
+    else{me.host=false;msg='กำลังเข้าห้อง…';render();connect(joinCode)}
+    return;
+  }
+  if(a==='leave'){if(ui.armed!=='leave'){ui.armed='leave';b.textContent='แตะอีกครั้งเพื่อยืนยัน';return}ui.armed=null;return leave()}
+  if(a==='copy'){
+    const url=location.href.split('#')[0]+'#'+V.code;
+    const fail=()=>{b.textContent=url};
+    try{navigator.clipboard.writeText(url).then(()=>{b.textContent='คัดลอกแล้ว'},fail)}catch(err){fail()}
+    return;
+  }
+  if(a==='laps'){ui.laps=i;return render()}
+  if(a==='peek'){ui.peek=!ui.peek;return render()}
+  if(a==='accuse'){if(ui.armed!==i){ui.armed=i;return render()}ui.armed=null;return send({a,id:i})}
+  if(a==='answer'){if(!ui.answer.trim()){msg='พิมพ์คำตอบก่อน';return render()}msg='';return send({a,text:ui.answer.trim()})}
+  if(a==='voice')return send({a:'answer',text:''});
+  if(a==='start')return send({a,laps:ui.laps,custom:ui.custom});
+  send({a});
+});
+
+/* boot: rejoin after a refresh, or prefill the code from an invite link */
+joinCode=location.hash.replace(/\D/g,'').slice(0,5);
+render();
+if(window.Peer&&me.code){
+  const saved=read('kt-host');
+  if(me.host&&saved)host(me.code,saved);
+  else if(!me.host){msg='กำลังกลับเข้าห้อง…';render();connect(me.code)}
+}
+</script>
+</body>
+</html>
