@@ -36,18 +36,25 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 summary{cursor:pointer;font-weight:600}
 .code{font:600 3rem/1.3 Mitr,sans-serif;letter-spacing:.15em;text-align:center}
-.roster{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:6px;min-width:0}
-.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 8px}
-.chip{flex:0 0 7.2rem;min-width:0;scroll-snap-align:start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 8px;text-align:center;line-height:1.5}
-.chip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chip span{font-size:.8rem;color:var(--mute);white-space:nowrap}
+main.side{flex-direction:row;align-items:flex-start;max-width:36rem;gap:10px;padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px))}
+.content{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.roster{flex:0 0 4.6rem;min-width:0;position:sticky;top:8px;max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px}
+.count{font-size:.75rem;color:var(--mute);text-align:center;line-height:1.4}
+.chip{flex:none;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:4px 2px;text-align:center;line-height:1.35}
+.chip b{display:block;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip span{display:block;font-size:.66rem;color:var(--mute);overflow-wrap:anywhere}
 .chip.done{border-color:var(--truth);background:var(--tint)}.chip.done span{color:var(--truth);font-weight:600}
 .chip.lie{border-color:var(--accent)}.chip.lie span{color:var(--accent);font-weight:600}
 .chip.off{opacity:.55;border-style:dashed}
-.av{display:inline-block;vertical-align:middle;flex:none}.chip .av{display:block;margin:auto}
+.who{display:flex;gap:10px;align-items:center}.who input{flex:1}
+.avbtn{flex:none;padding:4px;width:68px;height:68px;border-radius:50%}
+.overlay{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top,0px)) 16px max(16px,env(safe-area-inset-bottom,0px))}
+.overlay>.card{width:100%;max-width:26rem;max-height:100%;overflow-y:auto}
+.av{display:inline-block;vertical-align:middle;flex:none}.chip .av,.avbtn .av{display:block;margin:auto}
 .avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.2rem,1fr));gap:8px}
 .avs button{min-width:0;padding:8px 2px;font-size:.75rem;line-height:1.5}.avs .av{display:block;margin:auto}
 .avs button[aria-pressed="true"]{border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 2px var(--accent)}
+.content .row>button[data-a="laps"]{flex:1;min-width:0;padding-inline:4px;white-space:nowrap}
 .note{background:var(--tint);border-radius:12px;padding:8px 14px}
 </style>
 </head>
@@ -326,8 +333,7 @@ const hostTools=()=>me.host?btn('skip','ข้ามไปรอบใหม่ 
 function screen(){
   if(!window.Peer)return `<h2>โหลดระบบออนไลน์ไม่ได้</h2><p>เช็กอินเทอร์เน็ตแล้วรีเฟรชหน้า</p>`;
   if(!V)return `<div class="brand">${fish}<h1>กลิ่นตุๆ</h1></div><p>ใครพูดจริง ใครมั่ว? เล่นออนไลน์ 3–10 คน</p>
-<div class="card"><h3>ชื่อของคุณ</h3><input id="name" maxlength="20" value="${esc(me.name)}" aria-label="ชื่อของคุณ" placeholder="พิมพ์ชื่อ"></div>
-<div class="card"><h3>เลือกตัวละคร</h3><div class="avs">${AV.map((a,i)=>`<button data-a="av" data-i="${i}" aria-pressed="${avOk(me.av)===i}">${avatar(i,56)}${a[0]}</button>`).join('')}</div></div>
+<div class="card"><h3>ชื่อของคุณ</h3><div class="who"><button class="avbtn" id="avbtn" data-a="pick" aria-label="เปลี่ยนตัวละคร">${avatar(me.av,52)}</button><input id="name" maxlength="20" value="${esc(me.name)}" aria-label="ชื่อของคุณ" placeholder="พิมพ์ชื่อ"></div><p class="mute">แตะรูปเพื่อเลือกตัวละคร</p></div>
 <button class="go" data-a="create">สร้างห้อง</button>
 <div class="card"><h3>เข้าห้องของเพื่อน</h3><div class="row"><input id="code" inputmode="numeric" maxlength="5" value="${esc(joinCode)}" placeholder="เลขห้อง 5 หลัก" aria-label="เลขห้อง">${btn('join','Join ห้อง')}</div></div>${rules}`;
   const g=V.guesser===V.you,quit=btn('leave',me.host?'ปิดห้อง':'ออกจากห้อง');
@@ -370,19 +376,23 @@ function roster(){
       else t=V.phase==='answer'?'กำลังคิด…':'ยังไม่ตอบ';
     }
     if(!p.on){t='หลุด';c='off'}
-    return `<div class="chip ${c}" role="listitem">${avatar(p.av,44)}<b>${esc(p.name)}${p.id===V.you?' (คุณ)':''}</b><span>${t}</span></div>`;
+    if(p.id===V.you)t='คุณ · '+t;
+    return `<div class="chip ${c}" role="listitem" title="${esc(p.name)}">${avatar(p.av,36)}<b>${esc(p.name)}</b><span>${t}</span></div>`;
   }).join('');
-  const count=V.phase==='answer'?`ตอบแล้ว ${V.done.length}/${V.others.length}`:`ออนไลน์ ${V.players.filter(p=>p.on).length} คน`;
-  return `<div class="roster"><p class="mute">${count}${V.players.length>3?' · เลื่อนซ้ายขวาเพื่อดู':''}</p><div class="strip" role="list" tabindex="0" id="strip">${chips}</div></div>`;
+  const count=V.phase==='answer'?`ตอบแล้ว<br>${V.done.length}/${V.others.length}`:`ออนไลน์<br>${V.players.filter(p=>p.on).length} คน`;
+  return `<aside class="roster" role="list" aria-label="ผู้เล่นในห้อง" tabindex="0" id="strip"><p class="count">${count}</p>${chips}</aside>`;
 }
+const picker=()=>`<div class="overlay" data-a="close"><div class="card" role="dialog" aria-modal="true" aria-label="เลือกตัวละคร"><h3>เลือกตัวละคร</h3><div class="avs">${AV.map((a,i)=>`<button data-a="av" data-i="${i}" aria-pressed="${avOk(me.av)===i}">${avatar(i,56)}${a[0]}</button>`).join('')}</div><button data-a="close">ปิด</button></div></div>`;
 function render(){
   if(V){const key=V.phase+V.round;if(key!==ui.key){ui.key=key;ui.answer='';ui.armed=null;ui.peek=false;scrollTo(0,0)}}
   const a=document.activeElement,id=a&&a.id,pos=id&&a.selectionStart;
   const open=[...app.querySelectorAll('details')].map(d=>d.open);
-  const sx=(document.getElementById('strip')||{}).scrollLeft||0;
-  app.innerHTML=(V?roster():'')+(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+screen();
+  const sx=(document.getElementById('strip')||{}).scrollTop||0;
+  const body=(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+screen();
+  app.className=V?'side':'';
+  app.innerHTML=V?roster()+`<div class="content">${body}</div>`:body+(ui.picker?picker():'');
   app.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
-  const strip=document.getElementById('strip');if(strip)strip.scrollLeft=sx;
+  const strip=document.getElementById('strip');if(strip)strip.scrollTop=sx;
   if(id){const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
 }
 app.addEventListener('input',e=>{
@@ -411,7 +421,12 @@ app.addEventListener('click',e=>{
     try{navigator.clipboard.writeText(url).then(()=>{b.textContent='คัดลอกแล้ว'},fail)}catch(err){fail()}
     return;
   }
-  if(a==='av'){me.av=i;saveMe();return render()}
+  if(a==='pick'){ui.picker=true;render();app.querySelector('.avs [aria-pressed="true"]').focus();return}
+  if(a==='av'||a==='close'){
+    if(a==='close'&&b.classList.contains('overlay')&&e.target!==b)return;
+    if(a==='av'){me.av=i;saveMe()}
+    ui.picker=false;render();document.getElementById('avbtn').focus();return;
+  }
   if(a==='laps'){ui.laps=i;return render()}
   if(a==='peek'){ui.peek=!ui.peek;return render()}
   if(a==='accuse'){if(ui.armed!==i){ui.armed=i;return render()}ui.armed=null;return send({a,id:i})}
@@ -420,6 +435,8 @@ app.addEventListener('click',e=>{
   if(a==='start')return send({a,laps:ui.laps,custom:ui.custom});
   send({a});
 });
+
+addEventListener('keydown',e=>{if(e.key==='Escape'&&ui.picker){ui.picker=false;render();document.getElementById('avbtn').focus()}});
 
 /* boot: rejoin after a refresh, or prefill the code from an invite link */
 joinCode=location.hash.replace(/\D/g,'').slice(0,5);
