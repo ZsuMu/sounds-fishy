@@ -36,6 +36,14 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 td{padding:6px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}td:last-child{text-align:right;font-weight:600;white-space:nowrap}
 summary{cursor:pointer;font-weight:600}
 .code{font:600 3rem/1.3 Mitr,sans-serif;letter-spacing:.15em;text-align:center}
+.roster{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:6px;min-width:0}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 8px}
+.chip{flex:0 0 7.2rem;min-width:0;scroll-snap-align:start;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:6px 8px;text-align:center;line-height:1.5}
+.chip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip span{font-size:.8rem;color:var(--mute);white-space:nowrap}
+.chip.done{border-color:var(--truth);background:var(--tint)}.chip.done span{color:var(--truth);font-weight:600}
+.chip.lie{border-color:var(--accent)}.chip.lie span{color:var(--accent);font-weight:600}
+.chip.off{opacity:.55;border-style:dashed}
 .note{background:var(--tint);border-radius:12px;padding:8px 14px}
 </style>
 </head>
@@ -147,7 +155,7 @@ function act(tok,a){
 }
 /* each player gets only what that player is allowed to know */
 function viewFor(tok){
-  const p=byTok(tok),v={code:H.code,phase:H.phase,you:p.id,round:H.round,laps:H.laps,
+  const p=byTok(tok),v={host:(byTok(me.tok)||{}).id,code:H.code,phase:H.phase,you:p.id,round:H.round,laps:H.laps,
     players:H.players.map(x=>({id:x.id,name:x.name,score:x.score,on:x.on}))};
   if(H.phase==='lobby'||H.phase==='end')return v;
   Object.assign(v,{q:H.q[0],guesser:H.guesser,others:H.others,caught:H.caught,done:Object.keys(H.answers).map(Number)});
@@ -288,7 +296,6 @@ function screen(){
   const g=V.guesser===V.you,quit=btn('leave',me.host?'ปิดห้อง':'ออกจากห้อง');
   if(V.phase==='lobby')return `<p class="mute" style="text-align:center">เลขห้อง</p><div class="code">${esc(V.code)}</div>
 ${btn('copy','คัดลอกลิงก์ชวนเพื่อน')}
-<div class="card"><h3>ในห้อง ${V.players.length} คน</h3>${V.players.map(p=>`<p>${N(p.id)}${p.id===V.you?' (คุณ)':''}</p>`).join('')}</div>
 ${me.host?`<div class="card"><h3>เป็นคนจับโกหกคนละกี่รอบ</h3><div class="row">${[1,2,3].map(k=>btn('laps',k+' รอบ',ui.laps===k?'go':'',`data-i="${k}"`)).join('')}</div></div>
 <details class="card"><summary>เพิ่มคำถามเอง</summary><p class="mute">บรรทัดละข้อ รูปแบบ คำถาม|คำตอบ</p><textarea id="custom" rows="4">${esc(ui.custom)}</textarea></details>
 ${btn('start',V.players.filter(p=>p.on).length<3?'รออย่างน้อย 3 คน':'เริ่มเกม','go',V.players.filter(p=>p.on).length<3?'disabled':'')}<p class="mute">คุณเป็นเจ้าของห้อง เปิดหน้านี้ค้างไว้ตลอดเกม</p>`:'<p>รอเจ้าของห้องกดเริ่มเกม</p>'}${rules}${quit}`;
@@ -302,7 +309,7 @@ ${btn('start',V.players.filter(p=>p.on).length<3?'รออย่างน้อ
     const sent=V.done.includes(V.you);
     return `${head}<h2>🕵️ ${N(V.guesser)}${g?' (คุณ)':''} เป็นคนจับโกหก</h2>${qcard}${secret}${watch}
 ${inRound?(sent?'<p class="note">ส่งแล้ว รอเพื่อน</p>':`<div class="card"><h3>คำตอบของคุณ</h3><input id="answer" maxlength="80" value="${esc(ui.answer)}" placeholder="${V.isTruth?'บอกความจริงด้วยคำของคุณ':'แต่งให้น่าเชื่อ'}" aria-label="คำตอบของคุณ">${btn('answer','ส่งคำตอบ','go')}${btn('voice','จะตอบปากเปล่า')}</div>`):g?'<p>รอเพื่อนคิดคำตอบ</p>':''}
-<p class="mute">ตอบแล้ว ${V.done.length}/${V.others.length}</p>${me.host?btn('force','ไม่รอแล้ว ไปจับโกหกเลย'):''}${hostTools()}${quit}`;
+${me.host?btn('force','ไม่รอแล้ว ไปจับโกหกเลย'):''}${hostTools()}${quit}`;
   }
   if(V.phase==='guess')return `${head}<h2>${g?'ใครมั่ว? เลือกเลย':N(V.guesser)+' กำลังจับโกหก'}</h2>${qcard}${secret}${watch}
 <p class="pot">จับได้แล้ว ${V.caught.length}</p>
@@ -313,12 +320,32 @@ ${g?btn('stop',`หยุด เก็บ ${V.caught.length} แต้ม`,'go',
 <div class="card">${V.others.map(i=>`<p><b style="color:var(--${i===V.truth?'truth':'accent'})">${i===V.truth?'พูดจริง':'ตัวปลอม'}</b> · ${N(i)}: ${esc(V.answers[i]||'(ตอบปากเปล่า)')}</p>`).join('')}</div>
 ${board()}${me.host?btn('next','รอบต่อไป','go'):'<p>รอเจ้าของห้องเริ่มรอบต่อไป</p>'}${quit}`;
 }
+function roster(){
+  const inGame=V.phase!=='lobby'&&V.phase!=='end';
+  const chips=V.players.map(p=>{
+    let t=p.id===V.host?'เจ้าของห้อง':'อยู่ในห้อง',c='';
+    if(inGame){
+      if(p.id===V.guesser)t='🕵️ คนจับโกหก';
+      else if(!V.others.includes(p.id))t='รอรอบหน้า';
+      else if(V.phase==='result'){const truth=p.id===V.truth;t=truth?'พูดจริง':'ตัวปลอม';c=truth?'done':'lie'}
+      else if(V.caught.includes(p.id)){t='ถูกจับแล้ว';c='lie'}
+      else if(V.done.includes(p.id)){t='✓ ตอบแล้ว';c='done'}
+      else t=V.phase==='answer'?'กำลังคิด…':'ยังไม่ตอบ';
+    }
+    if(!p.on){t='หลุด';c='off'}
+    return `<div class="chip ${c}" role="listitem"><b>${esc(p.name)}${p.id===V.you?' (คุณ)':''}</b><span>${t}</span></div>`;
+  }).join('');
+  const count=V.phase==='answer'?`ตอบแล้ว ${V.done.length}/${V.others.length}`:`ออนไลน์ ${V.players.filter(p=>p.on).length} คน`;
+  return `<div class="roster"><p class="mute">${count}${V.players.length>3?' · เลื่อนซ้ายขวาเพื่อดู':''}</p><div class="strip" role="list" tabindex="0" id="strip">${chips}</div></div>`;
+}
 function render(){
   if(V){const key=V.phase+V.round;if(key!==ui.key){ui.key=key;ui.answer='';ui.armed=null;ui.peek=false;scrollTo(0,0)}}
   const a=document.activeElement,id=a&&a.id,pos=id&&a.selectionStart;
   const open=[...app.querySelectorAll('details')].map(d=>d.open);
-  app.innerHTML=(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+screen();
+  const sx=(document.getElementById('strip')||{}).scrollLeft||0;
+  app.innerHTML=(V?roster():'')+(msg?`<p class="note" role="status">${esc(msg)}</p>`:'')+screen();
   app.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i]);
+  const strip=document.getElementById('strip');if(strip)strip.scrollLeft=sx;
   if(id){const el=document.getElementById(id);if(el){el.focus();try{el.setSelectionRange(pos,pos)}catch(e){}}}
 }
 app.addEventListener('input',e=>{
